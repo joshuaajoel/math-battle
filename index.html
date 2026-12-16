@@ -71,6 +71,33 @@
   </header>
 
   <main>
+    <!-- ───────────── WHO IS PLAYING: log in or make a player (js/squad.js) ───────────── -->
+    <section id="screen-login" class="screen" aria-labelledby="who-title">
+      <div class="panel who">
+        <h2 class="who-title" id="who-title" tabindex="-1"></h2>
+        <p class="who-text" id="who-text"></p>
+        <div id="who-home">
+          <div class="who-list" id="who-list"></div>
+          <div class="who-choices">
+            <button type="button" class="btn btn-fire" id="who-login">Log in</button>
+            <button type="button" class="btn btn-ghost" id="who-join">New player</button>
+          </div>
+        </div>
+        <form class="who-form" id="who-form" autocomplete="off" hidden>
+          <label class="field-label" for="who-name">Name</label>
+          <input id="who-name" type="text" maxlength="24" autocomplete="off" spellcheck="false">
+          <label class="field-label" id="who-pin-label" for="who-pin"></label>
+          <input id="who-pin" class="code-input" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="6 numbers">
+          <p class="who-hint" id="who-hint">Write your PIN down. Do not use one you use for anything else.</p>
+          <p class="name-msg" id="who-msg" aria-live="polite"></p>
+          <div class="who-choices">
+            <button type="submit" class="btn btn-fire" id="who-ok"></button>
+            <button type="button" class="btn btn-ghost" id="who-back">Back</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
     <!-- ───────────── SETUP: COMMAND CENTER ───────────── -->
     <section id="screen-setup" class="screen is-active" aria-labelledby="title">
       <div class="hero">
@@ -110,8 +137,8 @@
               </span>
             </button>
             <div class="online" id="online" hidden>
-              <button type="button" class="link" id="online-code"></button>
-              <button type="button" class="link" id="online-load">I already have a player code</button>
+              <button type="button" class="link" id="online-pin"></button>
+              <button type="button" class="link" id="online-out">Log out</button>
               <span id="online-state" aria-live="polite"></span>
             </div>
           </div>
@@ -569,12 +596,8 @@
       <h2 id="code-title"></h2>
       <p id="code-text"></p>
       <p class="code-big" id="code-big"></p>
-      <div id="code-fields">
-        <label class="field-label" for="code-name">Name</label>
-        <input id="code-name" type="text" maxlength="24" autocomplete="off" spellcheck="false">
-        <label class="field-label" for="code-code">Player code</label>
-        <input id="code-code" class="code-input" type="text" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-D23">
-      </div>
+      <label class="field-label" id="code-label" for="code-pin"></label>
+      <input id="code-pin" class="code-input" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 numbers">
       <p class="name-msg" id="code-msg" aria-live="polite"></p>
       <div class="db-actions">
         <button type="submit" class="btn btn-fire" id="code-ok"></button>
