@@ -112,10 +112,10 @@
 
   /* ───────── Screens ───────── */
 
-  var screens = ["setup", "battle", "debrief", "record", "profile"];
+  var screens = ["setup", "battle", "debrief", "record", "profile", "login"];
   function show(name) {
-    $("open-record").hidden = name === "battle" || name === "record";   // no leaving a battle by accident
-    $("open-profile").hidden = name === "battle" || name === "profile";
+    $("open-record").hidden = name === "battle" || name === "record" || name === "login";   // no leaving a battle by accident
+    $("open-profile").hidden = name === "battle" || name === "profile" || name === "login";
     screens.forEach(function (s) { $("screen-" + s).classList.toggle("is-active", s === name); });
     window.scrollTo(0, 0);
   }
@@ -232,7 +232,7 @@
     var bucket = cfg.mode === "super" ? BANK["super"] : (BANK[cfg.grade] || {})[cfg.tier];
     if (!bucket || !bucket.items || !bucket.items.length) { refreshSetup(); return; }
     stopRewards();
-    if (!Record.current()) { Record.askName({ then: function () { startMission(cfg); } }); return; }
+    if (!Record.current()) { newPlayer(function () { startMission(cfg); }); return; }
     S = {
       cfg: cfg,
       bucket: bucket,
@@ -951,8 +951,18 @@
     S = null;
     document.body.dataset.tier = "easy";
   }
+  // With accounts on this is the login screen, otherwise a simple question for a name.
+  function newPlayer(then) {
+    if (!window.MathSquad.on()) { Record.askName({ then: then }); return; }
+    openLogin();
+  }
+  function openLogin(form, name) {
+    leaveDebrief();
+    show("login");                               // first, so the form can take the cursor
+    window.MathSquad.showLogin(form, name);
+  }
   function openProfile() {
-    if (!Record.current()) { Record.askName({ then: openProfile }); return; }
+    if (!Record.current()) { newPlayer(openProfile); return; }
     leaveDebrief();
     Hero.show();
     show("profile");
@@ -985,6 +995,7 @@
       startMission(key === "super" ? { mode: "super", tier: "super" } : { mode: "grade", grade: key.split(".")[0], tier: key.split(".")[1] });
     },
     changed: refreshSetup,
+    newPlayer: function () { newPlayer(); },
     size: sizeOf,
     grade: function () { return +gradeSel.value; },
     // A mission picked on the record goes back to the command panel with it selected.
@@ -995,14 +1006,21 @@
     }
   });
 
-  window.MathSquad.init(Record, function () {   // progress arrived, or a soldier got a code
+  window.MathSquad.init(Record, function () {   // progress arrived, or a soldier changed
     Record.refresh();
     refreshSetup();
+  }, function (what, name) {                     // someone logged in or out (js/squad.js)
+    if (what === "home" || what === "login") { openLogin(what === "login" ? "login" : null, name); return; }
+    toBase();
+    if (what) { Hero.show("look"); show("profile"); }          // a new player makes their character first
+    else window.MathSquad.offer();
   });
   window.MathSquad.listen(function (state) {
-    var text = state === "saving" ? "Saving online…" : state === "saved" ? "Saved online." : "No connection. It is saved here and will go online later.";
+    var p = Record.current();
+    if (!p || !window.MathSquad.saves(p)) return;
+    var text = state === "taken" ? "Someone else has that name, so yours stays " + p.name + "." : state === "saving" ? "Saving online…" : state === "saved" ? "Saved online." : "No connection. It is saved here and will go online later.";
     $("db-squad").textContent = text;
-    $("online-state").textContent = Record.current() && Record.current().code ? text : "";
+    $("online-state").textContent = text;
   });
   window.MathSquad.send();                     // anything still waiting, and news from other devices
 
@@ -1010,9 +1028,9 @@
   window.MathBattle = { canonAnswer: canonAnswer };
 
   refreshSetup();
+  if (window.MathSquad.on()) openLogin();       // waiting behind the doors
   var soldier = Record.current();
   window.MathLock.init(soldier ? soldier.name : "", function () {
-    $("title").focus({ preventScroll: true });
-    window.MathSquad.offer();
+    $(window.MathSquad.on() ? "who-title" : "title").focus({ preventScroll: true });
   });
 })();

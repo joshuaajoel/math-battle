@@ -364,7 +364,7 @@
     });
   }
 
-  function show() {
+  function show(tab) {
     who = Record.current();
     c = career(who.id);
     mine = choices(who.id, c);
@@ -372,7 +372,7 @@
     $("pro-name").textContent = who.name;
     $("pro-rank").textContent = c.rank.name;
     $("pro-badge").innerHTML = Honours.insignia(c.rank);
-    tabset.go("gear", true);
+    tabset.go(tab || "gear", true);
     paintFigure("equipped"); paintStats(); paintGear(); paintLooks(); paintCareer();
   }
 
