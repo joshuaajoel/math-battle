@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Math Battle — Tactical Math Command</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/battle.css">
+</head>
+<body data-tier="easy">
+  <div class="backdrop" aria-hidden="true">
+    <div class="backdrop-camo"></div>
+    <div class="backdrop-grid"></div>
+    <div class="backdrop-scan"></div>
+  </div>
+
+  <!-- ───────────── LOCK SCREEN: two doors, four bolts ───────────── -->
+  <div class="lock" id="lock" role="dialog" aria-modal="true" aria-labelledby="lock-title" aria-describedby="lock-text">
+    <div class="lock-door lock-left" id="lock-left" aria-hidden="true">
+      <div class="lock-face">
+        <div class="lock-plates"></div>
+        <p class="lock-brand">Math Battle</p>
+        <svg class="lock-dial" viewBox="0 0 300 300">
+          <circle class="dial-back" cx="150" cy="150" r="140"/>
+          <circle class="dial-arc" cx="150" cy="150" r="126" pathLength="100"/>
+          <g class="dial-turn">
+            <circle class="dial-ring" cx="150" cy="150" r="104"/>
+            <circle class="dial-teeth" cx="150" cy="150" r="112" pathLength="120"/>
+            <path class="dial-spokes" d="M150 60V118M150 182V240M60 150H118M182 150H240"/>
+            <circle class="dial-hub" cx="150" cy="150" r="38"/>
+            <path class="dial-mark" d="M132 150h36M150 132v36"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div class="lock-door lock-right" id="lock-right" aria-hidden="true"></div>
+    <div class="lock-seam" aria-hidden="true"></div>
+    <div class="lock-panel">
+      <h2 class="sr-only" id="lock-title">Math Battle is locked</h2>
+      <p class="lock-text" id="lock-text"></p>
+      <div class="bolts">
+        <button type="button" class="lock-bolt" aria-label="Bolt 1, closed"><span class="bolt-slide"></span><span class="bolt-light"></span></button>
+        <button type="button" class="lock-bolt" aria-label="Bolt 2, closed"><span class="bolt-slide"></span><span class="bolt-light"></span></button>
+        <button type="button" class="lock-bolt" aria-label="Bolt 3, closed"><span class="bolt-slide"></span><span class="bolt-light"></span></button>
+        <button type="button" class="lock-bolt" aria-label="Bolt 4, closed"><span class="bolt-slide"></span><span class="bolt-light"></span></button>
+      </div>
+      <p class="lock-note" id="lock-note" aria-live="polite">Tap each bolt</p>
+    </div>
+    <div class="lock-corner">
+      <button type="button" class="btn btn-ghost btn-small" id="lock-sound"></button>
+      <button type="button" class="btn btn-ghost btn-small" id="lock-skip">Skip</button>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="16" cy="16" r="2.5" fill="currentColor"/>
+        <path d="M16 1v9M16 22v9M1 16h9M22 16h9" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <span class="brand-name">Math Battle</span>
+      <span class="brand-sub">Tactical Math Command</span>
+    </div>
+    <div class="topbar-right">
+      <span class="sys"><i class="sys-dot"></i>Systems online</span>
+      <button type="button" class="btn btn-ghost btn-small" id="open-profile">Profile</button>
+      <button type="button" class="btn btn-ghost btn-small" id="open-record"><span class="wide-only">Service </span>record</button>
+      <button type="button" class="btn btn-ghost btn-small" id="sound-toggle" aria-pressed="true">Comms: on</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ───────────── SETUP: COMMAND CENTER ───────────── -->
+    <section id="screen-setup" class="screen is-active" aria-labelledby="title">
+      <div class="hero">
+        <div class="radar" aria-hidden="true">
+          <span class="radar-sweep"></span>
+          <span class="blip blip-1"></span><span class="blip blip-2"></span><span class="blip blip-3"></span>
+        </div>
+        <div class="hero-text">
+          <p class="eyebrow">Operation Numberstorm</p>
+          <h1 id="title" tabindex="-1">Math <span>Battle</span></h1>
+          <p class="tagline">Choose your grade. Set the threat level. Neutralize every target.</p>
+        </div>
+      </div>
+
+      <div class="setup-grid">
+        <form class="panel command" id="command-form" autocomplete="off">
+          <header class="panel-head">
+            <span class="panel-tag">01</span>
+            <h2>Command Panel</h2>
+            <span class="panel-status"><i class="sys-dot"></i>Ready</span>
+          </header>
+
+          <div class="field">
+            <label class="field-label" for="soldier">Soldier</label>
+            <div class="soldier-row">
+              <div class="select-wrap">
+                <select id="soldier" name="soldier"></select>
+              </div>
+              <button type="button" class="btn btn-ghost" id="soldier-new">New soldier</button>
+            </div>
+            <button type="button" class="career" id="career" hidden>
+              <span class="career-badge" id="career-badge"></span>
+              <span class="career-body">
+                <span class="career-top"><strong id="career-rank"></strong><span id="career-merit"></span></span>
+                <span class="merit-bar"><i id="career-fill"></i></span>
+                <span class="career-next" id="career-next"></span>
+              </span>
+            </button>
+            <p class="squad-note" id="squad-note" hidden>Names and battle results are sent to the scoreboard of the person who shared this game.</p>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="grade">Select Grade</label>
+            <div class="select-wrap">
+              <select id="grade" name="grade"></select>
+            </div>
+          </div>
+
+          <fieldset class="field">
+            <legend class="field-label">Select Difficulty</legend>
+            <div class="tiers">
+              <label class="tier tier-easy">
+                <input type="radio" name="tier" value="easy" checked>
+                <span class="tier-body"><span class="tier-unit" data-unit="easy"></span><span class="tier-name">Easy</span><span class="tier-code">Threat I</span><span class="pips"><i></i><i></i><i></i><i></i></span></span>
+              </label>
+              <label class="tier tier-medium">
+                <input type="radio" name="tier" value="medium">
+                <span class="tier-body"><span class="tier-unit" data-unit="medium"></span><span class="tier-name">Medium</span><span class="tier-code">Threat II</span><span class="pips"><i></i><i></i><i></i><i></i></span></span>
+              </label>
+              <label class="tier tier-hard">
+                <input type="radio" name="tier" value="hard">
+                <span class="tier-body"><span class="tier-unit" data-unit="hard"></span><span class="tier-name">Hard</span><span class="tier-code">Threat III</span><span class="pips"><i></i><i></i><i></i><i></i></span></span>
+              </label>
+              <label class="tier tier-extreme">
+                <input type="radio" name="tier" value="extreme">
+                <span class="tier-body"><span class="tier-unit" data-unit="extreme"></span><span class="tier-name">Extreme</span><span class="tier-code">Threat IV</span><span class="pips"><i></i><i></i><i></i><i></i></span></span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="brief" id="brief" aria-live="polite">
+            <p class="brief-title" id="brief-title"></p>
+            <p class="brief-text" id="brief-text"></p>
+            <p class="brief-foe"><span id="brief-unit"></span><span id="brief-foe"></span></p>
+            <p class="brief-record" id="brief-record"></p>
+            <p class="brief-merit" id="brief-merit"></p>
+          </div>
+
+          <button type="submit" class="btn btn-start" id="start">
+            <span class="btn-main">Start Questions</span>
+            <span class="btn-sub">Deploy · 10 targets</span>
+          </button>
+        </form>
+
+        <aside class="panel super" aria-labelledby="super-title">
+          <header class="panel-head">
+            <span class="panel-tag">02</span>
+            <h2>Special Operation</h2>
+            <span class="panel-status panel-status-gold">Classified</span>
+          </header>
+          <div class="super-emblem" aria-hidden="true">
+            <svg viewBox="0 0 64 64"><path d="M32 4l8.2 17.5 19 2.4-14 13.2 3.6 19L32 46.8 15.2 56.1l3.6-19-14-13.2 19-2.4z" fill="currentColor"/></svg>
+          </div>
+          <h3 id="super-title">Super Challenger</h3>
+          <p class="super-text">Twenty of the toughest problems in the game, drawn from across advanced mathematics. No grade. No hand-holding. Bring paper.</p>
+          <ul class="super-facts">
+            <li>20 targets</li>
+            <li>Independent of grade</li>
+            <li>Proof-level insight</li>
+          </ul>
+          <button type="button" class="btn btn-super" id="super">
+            <span class="btn-main">Super Challenger</span>
+            <span class="btn-sub">Enter the black-ops bank</span>
+          </button>
+          <p class="brief-record" id="super-record"></p>
+          <p class="brief-merit" id="super-merit"></p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ───────────── BATTLE ───────────── -->
+    <section id="screen-battle" class="screen" aria-label="Mission in progress">
+      <div class="panel hud">
+        <div class="hud-row">
+          <div class="hud-cell hud-mission"><span class="hud-label">Mission</span><strong id="hud-mission">—</strong></div>
+          <div class="hud-cell"><span class="hud-label">Target</span><strong id="hud-target">01/10</strong></div>
+          <div class="hud-cell"><span class="hud-label">Locked in</span><strong id="hud-locked">0</strong></div>
+          <div class="timer" id="timer">
+            <div class="timer-dial" role="timer" aria-labelledby="timer-label hud-clock">
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <circle class="timer-ticks" cx="50" cy="50" r="36" pathLength="120"/>
+                <circle class="timer-track" cx="50" cy="50" r="45"/>
+                <circle class="timer-fill" id="timer-fill" cx="50" cy="50" r="45" pathLength="100"/>
+                <g class="timer-hand"><circle cx="50" cy="5" r="4.5"/></g>
+              </svg>
+              <strong class="timer-clock" id="hud-clock"></strong>
+            </div>
+            <div class="timer-text">
+              <span class="hud-label" id="timer-label">Mission clock</span>
+              <strong id="timer-main"></strong>
+              <span id="timer-note"></span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-small" id="abort">Abort mission</button>
+        </div>
+      </div>
+
+      <div class="panel arena" id="arena">
+        <div class="stage" id="stage"></div>
+        <div class="range" id="range" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" aria-label="Targets engaged"></div>
+      </div>
+
+      <article class="panel target" id="target-card">
+        <span class="corner corner-tl"></span><span class="corner corner-tr"></span>
+        <span class="corner corner-bl"></span><span class="corner corner-br"></span>
+        <header class="target-head">
+          <span class="target-sector" id="q-sector">Sector</span>
+          <span class="target-type" id="q-type">Multiple choice</span>
+        </header>
+        <div class="q-text" id="q-text"></div>
+        <div class="answer-zone" id="answer-zone"></div>
+
+        <footer class="target-actions">
+          <button type="button" class="btn btn-ghost btn-small" id="skip">Skip target</button>
+          <span class="hint" id="hint" aria-live="polite"></span>
+          <button type="button" class="btn btn-fire" id="fire">Fire</button>
+        </footer>
+      </article>
+      <p class="keys-hint">The enemy bar shows what is left if every shot landed. Your real hits come in the debrief · Keys: <kbd>A</kbd>–<kbd>D</kbd> select · <kbd>Enter</kbd> fire</p>
+    </section>
+
+    <!-- ───────────── DEBRIEF ───────────── -->
+    <section id="screen-debrief" class="screen" aria-label="Mission debrief">
+      <div class="panel debrief">
+        <header class="panel-head">
+          <span class="panel-tag">AAR</span>
+          <h2>Mission Debrief</h2>
+          <span class="panel-status" id="db-mission"></span>
+        </header>
+        <div class="replay" id="replay">
+          <div class="replay-head">
+            <span class="hud-label">After-action replay</span>
+            <button type="button" class="btn btn-ghost btn-small" id="replay-skip">Skip replay</button>
+          </div>
+          <div class="stage" id="stage-replay" aria-hidden="true"></div>
+          <div class="range range-replay" id="replay-range" aria-hidden="true"></div>
+          <div class="meter">
+            <div class="meter-top">
+              <span class="hud-label">Targets neutralized</span>
+              <strong class="meter-pct" id="meter-pct">0%</strong>
+            </div>
+            <div class="meter-bar"><i id="meter-fill"></i></div>
+            <p class="replay-status" id="replay-status" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="db-results" id="db-results" hidden>
+        <div class="db-top">
+          <div class="rank">
+            <div class="star-row" id="db-stars"></div>
+            <p class="hud-label">Mission result</p>
+            <h3 id="db-rank"></h3>
+            <p class="db-verdict" id="db-verdict"></p>
+          </div>
+          <dl class="db-stats">
+            <div><dt>Targets neutralized</dt><dd id="db-hits"></dd></div>
+            <div><dt>Accuracy</dt><dd id="db-acc"></dd></div>
+            <div><dt>Best streak</dt><dd id="db-streak"></dd></div>
+            <div><dt>Mission time</dt><dd id="db-time"></dd></div>
+            <div><dt>Time to beat</dt><dd id="db-limit"></dd></div>
+            <div><dt>Shield left</dt><dd id="db-armor"></dd></div>
+          </dl>
+        </div>
+        <div class="merit" id="db-merit">
+          <div class="merit-badge" id="merit-badge"></div>
+          <div class="merit-body">
+            <div class="merit-top">
+              <div><span class="hud-label">Career rank</span><strong id="merit-rank"></strong></div>
+              <strong class="merit-gain" id="merit-gain"></strong>
+            </div>
+            <div class="merit-bar"><i id="merit-fill"></i></div>
+            <p class="merit-next" id="merit-next"></p>
+            <ul class="merit-lines" id="merit-lines"></ul>
+            <div class="merit-goals">
+              <p class="merit-goal" id="merit-offer"></p>
+              <p class="merit-goal" id="merit-medal"></p>
+              <p class="merit-goal merit-gear" id="merit-gear"></p>
+            </div>
+          </div>
+        </div>
+        <p class="db-unsaved" id="db-unsaved" hidden>This battle could not be saved to the service record on this device.</p>
+        <p class="squad-note" id="db-squad" aria-live="polite" hidden></p>
+        <div class="db-actions">
+          <button type="button" class="btn btn-fire" id="db-retry">Redeploy</button>
+          <button type="button" class="btn btn-ghost" id="db-escalate" hidden>Escalate</button>
+          <button type="button" class="btn btn-ghost" id="db-profile">Profile</button>
+          <button type="button" class="btn btn-ghost" id="db-record">Service record</button>
+          <button type="button" class="btn btn-ghost" id="db-base">Return to base</button>
+        </div>
+        <div class="vault" id="vault">
+          <div class="vault-head">
+            <svg class="vault-icon" viewBox="0 0 32 32" aria-hidden="true">
+              <rect x="6" y="14" width="20" height="14" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path id="vault-shackle" d="M10 14V9a6 6 0 0 1 12 0v5" fill="none" stroke="currentColor" stroke-width="2"/>
+              <circle cx="16" cy="21" r="2" fill="currentColor"/>
+            </svg>
+            <div>
+              <h3 id="vault-title">Answers classified</h3>
+              <p id="vault-text"></p>
+            </div>
+          </div>
+          <p class="vault-warn" id="vault-warn" hidden></p>
+          <form class="vault-form" id="vault-form" autocomplete="off">
+            <label class="hud-label" for="vault-code">Access code</label>
+            <div class="vault-row">
+              <input id="vault-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter access code">
+              <button type="submit" class="btn btn-fire" id="vault-submit">Unlock answers</button>
+            </div>
+            <p class="vault-msg" id="vault-msg" aria-live="polite"></p>
+          </form>
+        </div>
+        <h3 class="db-review-title">Target-by-target review</h3>
+        <ol class="db-review" id="db-review"></ol>
+        </div>
+      </div>
+    </section>
+    <!-- ───────────── SERVICE RECORD ───────────── -->
+    <section id="screen-record" class="screen" aria-label="Service record">
+      <div class="panel">
+        <header class="panel-head">
+          <span class="panel-tag">SR</span>
+          <h2>Service Record</h2>
+        </header>
+        <div class="rec-top">
+          <div class="rec-who">
+            <div class="rec-badge" id="rec-badge"></div>
+            <div class="rec-id">
+              <h3 class="rec-name" id="rec-name"></h3>
+              <p class="rec-rank" id="rec-rank"></p>
+            </div>
+          </div>
+          <div class="rec-actions">
+            <button type="button" class="btn btn-ghost btn-small" id="rec-rename">Rename</button>
+            <button type="button" class="btn btn-ghost btn-small" id="rec-export">Save report</button>
+            <button type="button" class="btn btn-ghost btn-small" id="rec-base">Return to base</button>
+          </div>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Service record" id="rec-tabs">
+          <button type="button" role="tab" id="rec-tab-climb" aria-controls="rec-pane-climb">Climb the ranks</button>
+          <button type="button" role="tab" id="rec-tab-medals" aria-controls="rec-pane-medals">Medals</button>
+          <button type="button" role="tab" id="rec-tab-progress" aria-controls="rec-pane-progress">My progress</button>
+        </div>
+      </div>
+
+      <div class="panes">
+      <div id="rec-pane-climb" role="tabpanel" aria-labelledby="rec-tab-climb">
+        <div class="panel climb">
+          <h3 class="climb-title" id="climb-title"></h3>
+          <div class="climb-path">
+            <div class="climb-end"><div class="climb-pic" id="climb-from"></div><strong id="climb-from-name"></strong><span>You are here</span></div>
+            <div class="climb-mid">
+              <ul class="needs" id="climb-needs"></ul>
+            </div>
+            <div class="climb-end climb-goal" id="climb-goal"><div class="climb-pic" id="climb-to"></div><strong id="climb-to-name"></strong><span id="climb-to-note"></span></div>
+          </div>
+          <p class="climb-note" id="climb-note" hidden></p>
+        </div>
+
+        <div class="panel" id="rec-orders-panel">
+          <h3 class="rec-title" id="rec-orders-title"></h3>
+          <div class="do-now" id="do-now">
+            <div class="do-body">
+              <strong id="do-name"></strong>
+              <p id="do-text"></p>
+            </div>
+            <div class="do-gain"><strong id="do-points"></strong><span id="do-effect"></span></div>
+            <button type="button" class="btn btn-fire" id="do-go">Start mission</button>
+          </div>
+          <h4 class="sub-title" id="rec-more-orders">Or play one of these</h4>
+          <ul class="orders" id="rec-orders"></ul>
+        </div>
+
+        <div class="panel">
+          <h3 class="rec-title">How many points will I get?</h3>
+          <p class="lead">The more you get right, the more points you earn. Harder missions pay more.</p>
+          <div class="tabs tabs-small" id="pay-tabs" role="group" aria-label="Difficulty"></div>
+          <p class="pay-mission" id="pay-mission"></p>
+          <ul class="payoffs" id="payoffs"></ul>
+          <p class="rec-caption">Each star pays once. Play a mission again to earn only the stars you are missing. Once you unlock its answers, a mission pays no more.</p>
+        </div>
+
+        <div class="panel">
+          <h3 class="rec-title">All ranks</h3>
+          <p class="lead">Your points add up and never go down. Up to Captain, points are all you need.</p>
+          <ol class="ladder" id="rec-ladder"></ol>
+          <h4 class="sub-title">From Major up, you need more than points</h4>
+          <ul class="top-ranks" id="rec-top"></ul>
+          <p class="rec-caption">To win a mission, get 80% or more right. Any grades count, but winning only the Easy missions is not enough: each grade needs all four difficulties.</p>
+        </div>
+      </div>
+
+      <div id="rec-pane-medals" role="tabpanel" aria-labelledby="rec-tab-medals">
+      <div class="panel" id="rec-medal-panel">
+        <div class="rec-title-row">
+          <h3 class="rec-title">Medals</h3>
+          <span class="rec-count" id="rec-medal-count"></span>
+        </div>
+        <p class="medal-intro">The first four medals count for your rank. The top ranks ask for what they reward. The others are extra awards to collect. Each medal starts at bronze, and doing more of the same task turns it silver, then gold. Failed missions do not count.</p>
+        <div id="rec-medals"></div>
+      </div>
+      </div>
+
+      <div id="rec-pane-progress" role="tabpanel" aria-labelledby="rec-tab-progress">
+
+      <div class="panel">
+        <h3 class="rec-title">Your numbers</h3>
+        <p class="rec-status" id="rec-status"></p>
+        <dl class="db-stats rec-tiles" id="rec-tiles"></dl>
+      </div>
+
+      <div class="panel" id="rec-squad-panel">
+        <h3 class="rec-title">All soldiers</h3>
+        <div class="table-wrap">
+          <table class="rec-table">
+            <thead><tr><th>Soldier</th><th>Rank</th><th class="num">Medals</th><th class="num">Battles</th><th class="num">Accuracy</th><th class="num">Missions won</th><th>Last battle</th></tr></thead>
+            <tbody id="rec-squad"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="rec-grid" id="rec-detail">
+        <div class="panel">
+          <h3 class="rec-title">Mission map</h3>
+          <p class="rec-caption map-lead">Each mission has three stars and a speed bonus to collect. Pick one to go to it.</p>
+          <div class="map" id="rec-map"></div>
+          <ul class="map-key" id="map-key"></ul>
+        </div>
+        <div class="rec-side">
+          <div class="panel">
+            <h3 class="rec-title" id="rec-trend-title"></h3>
+            <div class="trend">
+              <div class="trend-axis" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
+              <div class="trend-plot" id="rec-trend"></div>
+            </div>
+            <p class="rec-caption" id="rec-trend-note"></p>
+          </div>
+          <div class="panel">
+            <h3 class="rec-title">Topics to work on</h3>
+            <ul class="topics" id="rec-topics"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="rec-log-panel">
+        <h3 class="rec-title">Battle log</h3>
+        <div class="table-wrap">
+          <table class="rec-table">
+            <thead><tr><th>When</th><th>Mission</th><th class="num">Hits</th><th class="num">Accuracy</th><th class="num">Time</th><th class="num">Points</th><th>Result</th></tr></thead>
+            <tbody id="rec-log"></tbody>
+          </table>
+        </div>
+        <button type="button" class="btn btn-ghost btn-small rec-more" id="rec-more" hidden></button>
+      </div>
+      </div>
+      </div>
+    </section>
+
+    <!-- ───────────── CHARACTER PROFILE ───────────── -->
+    <section id="screen-profile" class="screen" aria-label="Character profile">
+      <div class="pro">
+        <div class="pro-side">
+          <div class="panel pro-card">
+            <div class="pro-who">
+              <span class="pro-badge" id="pro-badge"></span>
+              <div><h2 class="pro-name" id="pro-name"></h2><p class="pro-rank" id="pro-rank"></p></div>
+            </div>
+            <div class="pro-main">
+              <div class="pro-view">
+                <span class="pro-light" aria-hidden="true"></span>
+                <button type="button" class="pro-figure" id="pro-figure" aria-label="Your character. Press for a salute."></button>
+                <span class="pro-base" aria-hidden="true"></span>
+              </div>
+              <ul class="stats" id="pro-stats"></ul>
+            </div>
+            <div class="compare" id="pro-compare" aria-live="polite">
+              <div><strong id="pro-compare-title"></strong><p id="pro-compare-text"></p></div>
+              <button type="button" class="btn btn-fire" id="pro-equip" hidden>Equip</button>
+            </div>
+          </div>
+        </div>
+        <div class="pro-tabs">
+          <div class="tabs" role="tablist" aria-label="Character profile">
+            <button type="button" role="tab" id="pro-tab-gear" aria-controls="pro-pane-gear">Gear</button>
+            <button type="button" role="tab" id="pro-tab-look" aria-controls="pro-pane-look">Look</button>
+            <button type="button" role="tab" id="pro-tab-career" aria-controls="pro-pane-career">Career</button>
+          </div>
+          <div class="panes">
+            <div id="pro-pane-gear" role="tabpanel" aria-labelledby="pro-tab-gear">
+              <div class="panel">
+                <div class="rec-title-row"><h3 class="rec-title">Choose your gear</h3><span class="rec-count" id="pro-gear-count"></span></div>
+                <div id="pro-gear"></div>
+                <p class="rec-caption">Gear changes how your battles look and how long your shield lasts. It never changes the questions, your marks or your points.</p>
+              </div>
+            </div>
+            <div id="pro-pane-look" role="tabpanel" aria-labelledby="pro-tab-look">
+              <div class="panel">
+                <h3 class="rec-title">Make the character yours</h3>
+                <div id="pro-looks"></div>
+              </div>
+            </div>
+            <div id="pro-pane-career" role="tabpanel" aria-labelledby="pro-tab-career">
+              <div class="panel">
+                <h3 class="rec-title">Your career</h3>
+                <dl class="db-stats" id="pro-facts"></dl>
+                <div class="merit-bar pro-next-bar"><i id="pro-next-fill"></i></div>
+                <p class="merit-next" id="pro-next"></p>
+              </div>
+              <div class="panel">
+                <h3 class="rec-title" id="pro-unlocks-title"></h3>
+                <ul class="unlocks" id="pro-unlocks"></ul>
+              </div>
+            </div>
+          </div>
+          <div class="db-actions">
+            <button type="button" class="btn btn-fire" id="pro-base">Return to base</button>
+            <button type="button" class="btn btn-ghost" id="pro-record">Service record</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="rec-tip" id="rec-tip" role="tooltip" hidden></div>
+
+  <div class="honour" id="honour" hidden role="dialog" aria-modal="true" aria-labelledby="honour-title" aria-describedby="honour-text">
+    <div class="honour-rays" aria-hidden="true"></div>
+    <div class="honour-bits" id="honour-bits" aria-hidden="true"></div>
+    <div class="honour-card">
+      <p class="honour-eyebrow" id="honour-eyebrow"></p>
+      <div class="honour-body" id="honour-body"></div>
+      <h2 class="honour-title" id="honour-title"></h2>
+      <p class="honour-text" id="honour-text"></p>
+      <button type="button" class="btn btn-fire" id="honour-next">Continue</button>
+    </div>
+  </div>
+
+  <div class="modal" id="name-modal" hidden role="dialog" aria-modal="true" aria-labelledby="name-title">
+    <form class="panel modal-box modal-name" id="name-form" autocomplete="off">
+      <h2 id="name-title"></h2>
+      <p id="name-text"></p>
+      <label class="field-label" for="name-input">Name</label>
+      <input id="name-input" type="text" maxlength="24" autocomplete="off" spellcheck="false">
+      <p class="name-msg" id="name-msg" aria-live="polite"></p>
+      <div class="db-actions">
+        <button type="submit" class="btn btn-fire" id="name-ok"></button>
+        <button type="button" class="btn btn-ghost" id="name-cancel">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="modal" id="abort-modal" hidden role="dialog" aria-modal="true" aria-labelledby="abort-title">
+    <div class="panel modal-box">
+      <h2 id="abort-title">Abort mission?</h2>
+      <p>Progress on this mission will be lost and nothing goes on your record.</p>
+      <div class="db-actions">
+        <button type="button" class="btn btn-danger" id="abort-yes">Abort</button>
+        <button type="button" class="btn btn-ghost" id="abort-no">Stay in the fight</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="questions/grade1.js"></script>
+  <script src="questions/grade2.js"></script>
+  <script src="questions/grade3.js"></script>
+  <script src="questions/grade4.js"></script>
+  <script src="questions/grade5.js"></script>
+  <script src="questions/grade6.js"></script>
+  <script src="questions/grade7.js"></script>
+  <script src="questions/grade8.js"></script>
+  <script src="questions/grade9.js"></script>
+  <script src="questions/grade10.js"></script>
+  <script src="questions/grade11.js"></script>
+  <script src="questions/grade12.js"></script>
+  <script src="questions/super.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/unlock.js"></script>
+  <script src="js/format.js"></script>
+  <script src="js/squad.js"></script>
+  <script src="js/honours.js"></script>
+  <script src="js/record.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/combat.js"></script>
+  <script src="js/lock.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
