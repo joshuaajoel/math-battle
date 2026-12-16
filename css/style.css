@@ -803,8 +803,8 @@ details[open] .rv-toggle { color: var(--accent); }
 .soldier-row .select-wrap { flex: 1; min-width: 0; }
 .soldier-row select { text-overflow: ellipsis; }
 select:disabled { color: var(--mute); cursor: default; }
-.modal-name { background: var(--accent); }
-.modal-name h2 { color: var(--accent); }
+.modal-box.modal-name { background: var(--accent); }
+.modal-box.modal-name h2 { color: var(--accent); }
 .modal-name .field-label { margin: 16px 0 6px; }
 .modal-name input {
   width: 100%; background: #0a1008; border: 1px solid var(--line-hi); border-left: 4px solid var(--accent); border-radius: 0;

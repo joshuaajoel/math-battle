@@ -222,6 +222,17 @@ main.is-quake-hard { animation: quake-hard .4s linear; }
 .unlocks li > span:last-child { display: flex; flex-direction: column; line-height: 1.35; }
 .unlocks li > span:last-child span { color: var(--khaki); font-size: .94rem; }
 
+/* ───────── Online save: player code ───────── */
+
+.online { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; margin-top: 10px; font-size: .92rem; }
+.online .link { color: var(--khaki); }
+.online .link:hover { color: var(--accent); }
+.online span { color: var(--mute); }
+.code-big { margin: 16px 0 4px; padding: 14px; text-align: center; background: #0a1008; border: 1px solid var(--line-hi); font-family: var(--f-mono); font-weight: 700; font-size: 2.2rem; line-height: 1.2; letter-spacing: .1em; user-select: all; }
+.modal-box .code-big { color: var(--gold); }
+.code-input { text-transform: uppercase; font-family: var(--f-mono); letter-spacing: .1em; }
+.code-input::placeholder { color: var(--mute); opacity: .7; }
+
 /* ───────── Opening lock screen ───────── */
 
 .is-locked { overflow: hidden; }
