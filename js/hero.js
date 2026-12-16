@@ -210,7 +210,7 @@
   }
   function signed(n) { return (n > 0 ? "+" : "−") + Math.abs(n); }
 
-  function save() { Store.set("hero." + who.id, mine); }
+  function save() { Store.set("hero." + who.id, mine); Record.touch(who.id); }
 
   function gearWith(t) {
     var gear = {};

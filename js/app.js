@@ -189,6 +189,7 @@
     $("super-record").textContent = recordText("super");
     var career = Record.career();
     paintCareer(career);
+    window.MathSquad.paint();
     paintOffer("brief-merit", grade + "." + tier, career);
     paintOffer("super-merit", "super", career);
   }
@@ -592,8 +593,8 @@
     S.rewarded = false;
     waiting = S.gain ? { before: S.before, after: S.after } : null;
     paintRewards();
-    $("db-squad").hidden = !(S.battleId && window.MathSquad.on());
-    $("db-squad").textContent = "Reporting this battle to the scoreboard…";
+    $("db-squad").hidden = !(S.battleId && window.MathSquad.on() && Record.current().code);
+    $("db-squad").textContent = "Saving online…";
     window.MathSquad.send();
 
     var next = S.cfg.mode === "grade" ? TIER_ORDER[TIER_ORDER.indexOf(S.cfg.tier) + 1] : null;
@@ -994,16 +995,24 @@
     }
   });
 
-  window.MathSquad.listen(function (state) {
-    $("db-squad").textContent = state === "sent" ? "Battle reported to the scoreboard."
-      : "No connection to the scoreboard. This battle will be reported later.";
+  window.MathSquad.init(Record, function () {   // progress arrived, or a soldier got a code
+    Record.refresh();
+    refreshSetup();
   });
-  window.MathSquad.send();                     // anything still waiting from last time
+  window.MathSquad.listen(function (state) {
+    var text = state === "saving" ? "Saving online…" : state === "saved" ? "Saved online." : "No connection. It is saved here and will go online later.";
+    $("db-squad").textContent = text;
+    $("online-state").textContent = Record.current() && Record.current().code ? text : "";
+  });
+  window.MathSquad.send();                     // anything still waiting, and news from other devices
 
   // Exposed for tests in the browser console.
   window.MathBattle = { canonAnswer: canonAnswer };
 
   refreshSetup();
   var soldier = Record.current();
-  window.MathLock.init(soldier ? soldier.name : "", function () { $("title").focus({ preventScroll: true }); });
+  window.MathLock.init(soldier ? soldier.name : "", function () {
+    $("title").focus({ preventScroll: true });
+    window.MathSquad.offer();
+  });
 })();

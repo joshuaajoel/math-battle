@@ -1,7 +1,7 @@
 /* Math Battle — soldiers (player profiles) and their service records.
  *
  * Every finished battle is added to the current soldier's log in the browser's local storage:
- *   mathbattle.players      [{id, name, since}]
+ *   mathbattle.players      [{id, name, since, at?, code?, offline?, refused?}]
  *   mathbattle.player       id of the soldier who is playing
  *   mathbattle.log.<id>     [{id, at, key, hits, total, skipped, score, streak, ms, topics, seen?}]
  * `key` is the bucket ("6.hard", "super"). `topics` is {topic: [hits, total]}; Extreme and Super
@@ -10,8 +10,9 @@
  *
  * Aborted battles are not recorded.
  *
- * When the owner's scoreboard is switched on (js/squad.js), new battles also carry `share: true`
- * until they have been reported. Battles fought before it was switched on are never sent.
+ * With the online save on (js/squad.js), `code` is the soldier's player code, `at` when the name or
+ * character last changed, `offline` that they said no, `refused` that the sheet did not accept the
+ * code. A battle carries `sent: 1` once the sheet has it.
  */
 (function (root) {
   "use strict";
@@ -66,35 +67,88 @@
     var list = log(p.id);
     battle.id = newId();
     battle.at = Date.now();
-    if (root.MathSquad.on()) battle.share = true;
     list.push(battle);
     return write("log." + p.id, list) ? battle.id : null;
   }
 
   function markSeen(battleId) {
     var p = current(), list = p ? log(p.id) : [];
-    list.forEach(function (b) { if (b.id === battleId) b.seen = true; });
-    if (p) write("log." + p.id, list);
+    list.forEach(function (b) { if (b.id === battleId) { b.seen = true; if (b.sent === 1) delete b.sent; } });
+    if (p) { write("log." + p.id, list); root.MathSquad.soon(); }
   }
 
-  // Battles still to be reported, oldest first, in the form the scoreboard expects.
-  function unsent(limit) {
-    var out = [];
-    players().forEach(function (p) {
-      var list = log(p.id), flagged = afterAnswers(list);
-      list.forEach(function (b) {
-        if (b.share) out.push({ id: b.id, player: p.id, name: p.name, at: b.at, key: b.key, hits: b.hits, total: b.total,
-          skipped: b.skipped, score: b.score, ms: b.ms, after: !!flagged[b.id] });
-      });
-    });
-    return out.sort(function (a, b) { return a.at - b.at; }).slice(0, limit);
+  /* ───────── Online save (js/squad.js decides when, this part knows the records) ───────── */
+
+  function setPlayer(id, fields, hero) {
+    var list = players();
+    list.forEach(function (p) { if (p.id === id) Object.keys(fields).forEach(function (k) { p[k] = fields[k]; }); });
+    write("players", list);
+    if (hero) write("hero." + id, hero);
   }
-  function markSent(ids) {
-    players().forEach(function (p) {
-      var list = log(p.id), changed = false;
-      list.forEach(function (b) { if (b.share && ids.indexOf(b.id) >= 0) { delete b.share; changed = true; } });
-      if (changed) write("log." + p.id, list);
+  // The name or the character changed: the newest change wins when devices disagree.
+  function touch(id) { setPlayer(id, { at: Date.now() }); root.MathSquad.soon(); }
+
+  // What to send next for one soldier. `have` counts the battles the sheet should hold afterwards.
+  function outbox(id, limit) {
+    var p = byId(id), list = log(id), flagged = afterAnswers(list), c = Honours.career(list);
+    if (!p) return null;
+    var out = list.filter(function (b) { return !b.sent; }).slice(0, limit);
+    var held = list.filter(function (b) { return b.sent === 1 || out.indexOf(b) >= 0; });
+    return {
+      player: { id: p.id, name: p.name, code: p.code, since: p.since, at: p.at || 0, hero: read("hero." + id, null),
+        rank: c.rank.name, points: c.merit, medals: c.awards },
+      battles: out.map(function (b) {
+        return { id: b.id, at: b.at, key: b.key, hits: b.hits, total: b.total, skipped: b.skipped, score: b.score,
+          streak: b.streak, ms: b.ms, topics: b.topics || {}, seen: !!b.seen, after: !!flagged[b.id] };
+      }),
+      have: held.length, seen: held.filter(function (b) { return b.seen; }).length
+    };
+  }
+  function delivered(id, batch, saved, rejected) {
+    var list = log(id), seen = {};
+    batch.forEach(function (b) { seen[b.id] = b.seen; });
+    list.forEach(function (b) {
+      if (rejected.indexOf(b.id) >= 0) b.sent = -1;
+      else if (saved.indexOf(b.id) >= 0 && seen[b.id] === !!b.seen) b.sent = 1;   // else it changed meanwhile
     });
+    write("log." + id, list);
+  }
+  // Only battles this game can show are taken in.
+  function sound(b) {
+    return !!b && typeof b.id === "string" && typeof b.at === "number" && (b.key === "super" || /^([1-9]|1[0-2])\.(easy|medium|hard|extreme)$/.test(b.key)) &&
+      b.total > 0 && b.hits >= 0 && b.hits <= b.total && b.ms >= 0;
+  }
+  // Joins the sheet's battles with this device's. True if the sheet lacks some that it had before.
+  function merge(id, theirs) {
+    var list = log(id), mine = {}, there = {}, lost = false;
+    list.forEach(function (b) { mine[b.id] = b; });
+    theirs.filter(sound).forEach(function (b) {
+      there[b.id] = true;
+      if (mine[b.id]) { if (b.seen) mine[b.id].seen = true; return; }
+      b.sent = 1;
+      list.push(b);
+    });
+    list.forEach(function (b) { if (b.sent === 1 && !there[b.id]) { delete b.sent; lost = true; } });
+    list.sort(function (a, b) { return a.at - b.at; });
+    write("log." + id, list);
+    return lost;
+  }
+  // A soldier loaded with their name and player code becomes the current one.
+  function install(p, battles) {
+    var list = players(), here = byId(p.id);
+    if (list.some(function (x) { return x.id !== p.id && sameName(x.name, p.name); }))
+      return { error: "Another soldier on this device is called " + p.name + ". Rename that one first." };
+    if (!here) {
+      list.push({ id: p.id, name: p.name, since: p.since, at: p.at, code: p.code });
+      if (!write("players", list)) return { error: "This device is not allowing progress to be saved" };
+      if (p.hero) write("hero." + p.id, p.hero);
+    } else if (p.at > (here.at || 0)) setPlayer(p.id, { name: p.name, at: p.at, code: p.code, refused: false, offline: false }, p.hero);
+    else setPlayer(p.id, { code: p.code, refused: false, offline: false });
+    merge(p.id, battles || []);
+    write("player", p.id);
+    viewing = p.id;
+    paintPicker();
+    return { id: p.id };
   }
 
   /* ───────── Sums ───────── */
@@ -175,7 +229,7 @@
     $("name-text").textContent = p
       ? "The battles on the record stay as they are."
       : "Battles are recorded under this name, so each person should have their own." + (root.MathSquad.on()
-        ? " The name and battle results are also sent to the scoreboard of the person who shared this game with you, so a nickname is best." : "");
+        ? " The name, battle results and character are also saved in the Google Sheet of the person who shared this game, so a nickname is best." : "");
     $("name-ok").textContent = p ? "Save" : "Enlist";
     $("name-input").value = p ? p.name : "";
     $("name-msg").textContent = "";
@@ -193,16 +247,18 @@
       $("name-msg").textContent = "That name is already enlisted";
       return;
     }
-    if (id) list.forEach(function (p) { if (p.id === id) p.name = name; });
-    else { id = newId(); list.push({ id: id, name: name, since: Date.now() }); }
+    if (id) list.forEach(function (p) { if (p.id === id) { p.name = name; p.at = Date.now(); } });
+    else { id = newId(); list.push({ id: id, name: name, since: Date.now(), at: Date.now() }); }
     if (!write("players", list)) { $("name-msg").textContent = "This device is not allowing progress to be saved"; return; }
-    if (!naming.rename) write("player", id);
+    var then = naming.then, fresh = !naming.rename;
+    if (fresh) write("player", id);
     viewing = id;
-    var then = naming.then;
     closeName();
     paintPicker();
     hooks.changed();
     if ($("screen-record").classList.contains("is-active")) render();
+    if (fresh && root.MathSquad.on()) { root.MathSquad.welcome(id, then); return; }
+    root.MathSquad.soon();
     if (then) then();
   }
 
@@ -635,7 +691,6 @@
 
   function init(h) {
     hooks = h;
-    $("squad-note").hidden = !root.MathSquad.on();
     paintPicker();
     tabset = root.MathUI.tabs("rec", ["climb", "medals", "progress"]);
     $("soldier").addEventListener("change", function () { choose(this.value); });
@@ -657,8 +712,10 @@
     askName: askName,
     add: add,
     markSeen: markSeen,
-    unsent: unsent,
-    markSent: markSent,
+    players: players, byId: byId, setPlayer: setPlayer, touch: touch,
+    outbox: outbox, delivered: delivered, merge: merge, install: install,
+    // Repaints what is on screen after progress arrived from another device.
+    refresh: function () { paintPicker(); if ($("screen-record").classList.contains("is-active")) render(); },
     // The current soldier's career, or what it was before one battle.
     career: function (without) {
       var p = current();
